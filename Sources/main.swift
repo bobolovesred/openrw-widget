@@ -368,11 +368,7 @@ final class WidgetView: NSView {
     override var isFlipped: Bool { true }
 
     static let cardSize = NSSize(width: 330, height: 186)
-    static let shadowInset: CGFloat = 22
-    static let windowSize = NSSize(
-        width: cardSize.width + shadowInset * 2,
-        height: cardSize.height + shadowInset * 2
-    )
+    static let windowSize = cardSize
 
     var onRefresh: (() -> Void)?
     var onContextMenu: ((NSEvent) -> Void)?
@@ -411,11 +407,6 @@ final class WidgetView: NSView {
     // MARK: Настройка
 
     private func setup() {
-        layer?.shadowColor = NSColor.black.cgColor
-        layer?.shadowOpacity = 0.42
-        layer?.shadowRadius = 22
-        layer?.shadowOffset = CGSize(width: 0, height: 10)
-
         glowLayer.type = .radial
         glowLayer.startPoint = CGPoint(x: 1.02, y: 0.98)
         glowLayer.endPoint = CGPoint(x: 0.34, y: 0.28)
@@ -479,7 +470,7 @@ final class WidgetView: NSView {
 
     override func layout() {
         super.layout()
-        cardRect = bounds.insetBy(dx: Self.shadowInset, dy: Self.shadowInset)
+        cardRect = bounds
 
         let x = cardRect.minX
         let y = cardRect.minY
@@ -498,12 +489,6 @@ final class WidgetView: NSView {
         percent.frame = NSRect(x: x + 22, y: y + 150, width: 210, height: 12)
         updated.frame = NSRect(x: x + w - 232, y: y + 150, width: 210, height: 12)
 
-        layer?.shadowPath = CGPath(
-            roundedRect: cardRect,
-            cornerWidth: 26,
-            cornerHeight: 26,
-            transform: nil
-        )
         glowLayer.frame = cardRect
         updateGlow()
     }
@@ -527,8 +512,8 @@ final class WidgetView: NSView {
 
         // основа
         let base = NSGradient(colors: [
-            NSColor(srgbRed: 0.125, green: 0.157, blue: 0.196, alpha: 0.985),
-            NSColor(srgbRed: 0.043, green: 0.059, blue: 0.075, alpha: 0.99)
+            NSColor(srgbRed: 0.125, green: 0.157, blue: 0.196, alpha: 1),
+            NSColor(srgbRed: 0.043, green: 0.059, blue: 0.075, alpha: 1)
         ])
         base?.draw(in: cardRect, angle: -90)
 
@@ -678,13 +663,6 @@ final class WidgetView: NSView {
         status.isHovered = value
         needsDisplay = true
         updateGlow()
-
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.22
-            context.allowsImplicitAnimation = true
-            layer?.shadowOpacity = value ? 0.6 : 0.42
-            layer?.shadowRadius = value ? 30 : 22
-        }
         window?.invalidateCursorRects(for: self)
     }
 
@@ -872,8 +850,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let screen = NSScreen.main else { return NSPoint(x: 80, y: 80) }
         let vf = screen.visibleFrame
         return NSPoint(
-            x: vf.maxX - windowSize.width + WidgetView.shadowInset - 12,
-            y: vf.maxY - windowSize.height + WidgetView.shadowInset - 12
+            x: vf.maxX - windowSize.width - 24,
+            y: vf.maxY - windowSize.height - 24
         )
     }
 
@@ -1069,11 +1047,13 @@ if let renderIndex = CommandLine.arguments.firstIndex(of: "--render"),
     let outputPath = CommandLine.arguments[renderIndex + 1]
     let scale: CGFloat = 2
     let size = WidgetView.windowSize
+    let margin: CGFloat = 44
+    let canvasSize = NSSize(width: size.width + margin * 2, height: size.height + margin * 2)
 
     let rep = NSBitmapImageRep(
         bitmapDataPlanes: nil,
-        pixelsWide: Int(size.width * scale),
-        pixelsHigh: Int(size.height * scale),
+        pixelsWide: Int(canvasSize.width * scale),
+        pixelsHigh: Int(canvasSize.height * scale),
         bitsPerSample: 8,
         samplesPerPixel: 4,
         hasAlpha: true,
@@ -1088,15 +1068,15 @@ if let renderIndex = CommandLine.arguments.firstIndex(of: "--render"),
         NSGraphicsContext.current = context
         context.cgContext.scaleBy(x: scale, y: scale)
 
-        let backdrop = NSRect(origin: .zero, size: size)
+        let canvas = NSRect(origin: .zero, size: canvasSize)
         let wallpaper = NSGradient(colors: [
             NSColor(srgbRed: 0.10, green: 0.13, blue: 0.20, alpha: 1),
             NSColor(srgbRed: 0.05, green: 0.07, blue: 0.11, alpha: 1)
         ])
-        NSBezierPath(rect: backdrop).addClip()
-        wallpaper?.draw(in: backdrop, angle: -70)
+        NSBezierPath(rect: canvas).addClip()
+        wallpaper?.draw(in: canvas, angle: -70)
 
-        let view = WidgetView(frame: backdrop)
+        let view = WidgetView(frame: NSRect(origin: .zero, size: size))
         view.appearance = NSAppearance(named: .darkAqua)
         view.layoutSubtreeIfNeeded()
 
@@ -1114,9 +1094,10 @@ if let renderIndex = CommandLine.arguments.firstIndex(of: "--render"),
             view.previewHover(true)
         }
 
-        view.bitmapImageRepForCachingDisplay(in: backdrop).map { cacheRep in
-            view.cacheDisplay(in: backdrop, to: cacheRep)
-            context.cgContext.draw(cacheRep.cgImage!, in: backdrop)
+        let cardRect = NSRect(x: margin, y: margin, width: size.width, height: size.height)
+        view.bitmapImageRepForCachingDisplay(in: view.bounds).map { cacheRep in
+            view.cacheDisplay(in: view.bounds, to: cacheRep)
+            context.cgContext.draw(cacheRep.cgImage!, in: cardRect)
         }
     }
     NSGraphicsContext.restoreGraphicsState()
