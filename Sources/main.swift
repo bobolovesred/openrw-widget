@@ -565,6 +565,11 @@ final class WidgetView: NSView {
         animatesUpdates = enabled
     }
 
+    /// Только для превью/отладки: включает состояние наведения.
+    func previewHover(_ on: Bool) {
+        setHovered(on)
+    }
+
     func showNeedsKey() {
         status.isLoading = false
         status.dotColor = Theme.amber
@@ -1105,6 +1110,9 @@ if let renderIndex = CommandLine.arguments.firstIndex(of: "--render"),
         sample.keyLabel = "sk-or-v1-…c99a0"
         view.setAnimationsEnabled(false)
         view.apply(sample)
+        if CommandLine.arguments.contains("--hover") {
+            view.previewHover(true)
+        }
 
         view.bitmapImageRepForCachingDisplay(in: backdrop).map { cacheRep in
             view.cacheDisplay(in: backdrop, to: cacheRep)
