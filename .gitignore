@@ -1,0 +1,15 @@
+# ---- сборка ----
+build/
+dist/
+
+# ---- системное ----
+.DS_Store
+*.swp
+*.lock
+
+# ---- секреты ----
+config.json
+.env
+
+# ---- артефакт Tools/make-icon.swift ----
+Assets/icon-1024.png
